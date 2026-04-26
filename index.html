@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SoundVibe - Red Profesional Musical</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #000;
+            color: #fff;
+            margin: 0;
+            padding-bottom: 85px;
+            overflow-x: hidden;
+        }
+
+        .glass-nav {
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(15px);
+            border-top: 1px solid #222;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #6366f1, #a855f7);
+        }
+
+        /* Animaciones para Modales */
+        #create-menu, #share-menu, #proposal-detail-modal, #chat-sim-modal {
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #create-menu.show, #share-menu.show, #proposal-detail-modal.show, #chat-sim-modal.show { 
+            transform: translateY(0); 
+        }
+
+        .genre-chip {
+            flex-shrink: 0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            font-size: 11px;
+            white-space: nowrap;
+        }
+
+        input, textarea, select {
+            background: #111 !important;
+            border: 1px solid #222 !important;
+            color: white !important;
+        }
+
+        .map-container {
+            background: #0a0a0a;
+            height: 150px;
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .pin-active { color: #ef4444; animation: bounce 1.5s infinite; }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        .animate-spin-slow {
+            animation: spin 8s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .pulse-once {
+            animation: pulse-border 1s ease-out;
+        }
+        @keyframes pulse-border {
+            0% { border-color: #6366f1; box-shadow: 0 0 15px #6366f1; }
+            100% { border-color: #27272a; box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. PANTALLA DE LOGIN -->
+    <div id="auth-screen" class="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center p-6 text-center">
+        <i class="fas fa-compact-disc text-6xl text-indigo-500 mb-4 animate-spin-slow"></i>
+        <h1 class="text-4xl font-bold tracking-tighter mb-10">SOUNDVIBE</h1>
+        <div class="w-full max-w-sm space-y-4">
+            <input type="text" placeholder="Correo o Teléfono" class="w-full p-4 rounded-xl outline-none focus:border-indigo-500 transition-all">
+            <input type="password" placeholder="Contraseña" class="w-full p-4 rounded-xl outline-none focus:border-indigo-500 transition-all">
+            <button onclick="login()" class="w-full btn-primary p-4 rounded-xl font-bold text-lg shadow-lg shadow-indigo-500/20">Entrar</button>
+            
+            <div class="relative py-4">
+                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-zinc-800"></div></div>
+                <div class="relative flex justify-center text-xs uppercase"><span class="bg-black px-2 text-zinc-500">O continuar con</span></div>
+            </div>
+
+            <div class="flex justify-center gap-4">
+                <button onclick="login()" class="w-12 h-12 bg-white text-black rounded-xl flex items-center justify-center hover:scale-105 transition-transform"><i class="fab fa-google text-xl"></i></button>
+                <button onclick="login()" class="w-12 h-12 bg-[#1877F2] text-white rounded-xl flex items-center justify-center hover:scale-105 transition-transform"><i class="fab fa-facebook-f text-xl"></i></button>
+                <button onclick="login()" class="w-12 h-12 bg-gradient-to-tr from-[#f9ce34] via-[#ee2a7b] to-[#6228d7] text-white rounded-xl flex items-center justify-center hover:scale-105 transition-transform"><i class="fab fa-instagram text-xl"></i></button>
+                <button onclick="login()" class="w-12 h-12 bg-white text-black rounded-xl flex items-center justify-center hover:scale-105 transition-transform"><i class="fab fa-tiktok text-xl text-black"></i></button>
+            </div>
+            <p class="text-xs text-zinc-500 mt-6">¿No tienes cuenta? <span class="text-indigo-400 font-bold cursor-pointer">Regístrate</span></p>
+        </div>
+    </div>
+
+    <!-- 2. NAVEGACIÓN SUPERIOR -->
+    <header class="p-4 flex justify-between items-center sticky top-0 bg-black z-40 border-b border-zinc-900">
+        <h2 class="text-xl font-bold tracking-tighter text-indigo-400">SoundVibe</h2>
+        <div class="flex gap-5 text-xl text-zinc-400">
+            <i class="far fa-bell cursor-pointer hover:text-white transition-colors" onclick="alert('Sin notificaciones nuevas.')"></i>
+            <i class="far fa-paper-plane cursor-pointer hover:text-white transition-colors" onclick="toggleShareMenu()"></i>
+        </div>
+    </header>
+
+    <main>
+        <!-- TAB 1: FEED -->
+        <section id="feed-tab" class="tab-content active">
+            <!-- Historias -->
+            <div class="flex gap-4 overflow-x-auto p-4 no-scrollbar">
+                <div onclick="toggleCreateMenu()" class="flex-shrink-0 flex flex-col items-center gap-1 cursor-pointer">
+                    <div class="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center border-2 border-dashed border-zinc-700">
+                        <i class="fas fa-plus text-sm"></i>
+                    </div>
+                    <span class="text-[10px] text-gray-400">Proceso</span>
+                </div>
+                <!-- Historia de ejemplo -->
+                <div class="flex-shrink-0 flex flex-col items-center gap-1">
+                    <div class="w-16 h-16 rounded-full p-[2px] bg-gradient-to-tr from-indigo-500 to-purple-500">
+                        <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=100" class="w-full h-full rounded-full border-2 border-black object-cover">
+                    </div>
+                    <span class="text-[10px] text-gray-400">Estudio_Pro</span>
+                </div>
+            </div>
+
+            <!-- Publicación -->
+            <article class="mb-8 mt-2">
+                <div class="p-3 flex items-center gap-3">
+                    <img src="https://images.unsplash.com/photo-1514525253361-bee8718a74a2?w=50" class="w-10 h-10 rounded-full object-cover">
+                    <div class="flex-1">
+                        <p class="font-bold text-sm">Alex Riffs <span class="text-indigo-400 text-[10px] ml-1 uppercase">★ Pro</span></p>
+                        <p class="text-[10px] text-gray-500">Madrid, España</p>
+                    </div>
+                    <button onclick="openHireModal('Alex Riffs')" class="btn-primary text-white px-4 py-1.5 rounded-full text-xs font-bold shadow-lg shadow-indigo-500/20">Contratar</button>
+                </div>
+                <img src="https://images.unsplash.com/photo-1510915361894-db8b60106cb1?w=600" class="w-full aspect-video object-cover">
+                <div class="p-4">
+                    <div class="flex gap-4 text-2xl mb-2">
+                        <i class="far fa-heart cursor-pointer" onclick="this.classList.toggle('fas'); this.classList.toggle('text-red-500');"></i>
+                        <i class="far fa-comment cursor-pointer"></i>
+                        <i class="far fa-paper-plane cursor-pointer" onclick="toggleShareMenu()"></i>
+                    </div>
+                    <p class="text-sm font-bold">1.2k vistas</p>
+                    <p class="text-sm text-gray-300 mt-1">Acabo de subir mi nuevo single. Disponible para eventos. 🎸</p>
+                </div>
+            </article>
+        </section>
+
+        <!-- TAB 2: EXPLORAR / ACADEMY -->
+        <section id="explore-tab" class="tab-content p-4">
+            <div class="relative mb-6">
+                <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500"></i>
+                <input type="text" placeholder="Buscar músicos, géneros..." class="w-full pl-12 p-3 rounded-full outline-none">
+            </div>
+            
+            <h3 class="text-lg font-bold mb-4">Academy <span class="text-indigo-400 text-xs ml-2 font-normal">Tips de Producción</span></h3>
+            <div class="flex gap-4 overflow-x-auto no-scrollbar mb-8">
+                <div class="flex-shrink-0 w-64 bg-zinc-900 rounded-2xl p-4 border border-zinc-800">
+                    <p class="font-bold text-sm text-indigo-400">EQ en Vocales</p>
+                    <p class="text-[10px] text-gray-400 mt-1">Cómo dar brillo sin saturar tus frecuencias altas...</p>
+                </div>
+                <div class="flex-shrink-0 w-64 bg-zinc-900 rounded-2xl p-4 border border-zinc-800">
+                    <p class="font-bold text-sm text-indigo-400">Marketing Musical</p>
+                    <p class="text-[10px] text-gray-400 mt-1">Estrategias de lanzamiento para 2024...</p>
+                </div>
+            </div>
+
+            <h3 class="text-sm font-bold text-zinc-500 uppercase mb-3">Géneros</h3>
+            <div class="flex flex-wrap gap-2">
+                <button class="genre-chip">Clásica</button>
+                <button class="genre-chip">Cumbia</button>
+                <button class="genre-chip">Jazz</button>
+                <button class="genre-chip">Latin</button>
+                <button class="genre-chip">Metal</button>
+                <button class="genre-chip">Pop</button>
+                <button class="genre-chip">Rap</button>
+                <button class="genre-chip">Reggaeton</button>
+                <button class="genre-chip">Rock</button>
+                <button class="genre-chip">Salsa</button>
+            </div>
+        </section>
+
+        <!-- TAB 3: PORTAFOLIO (CONTRATOS) -->
+        <section id="portfolio-tab" class="tab-content p-4">
+            <h3 class="text-xl font-bold mb-4">Propuestas de Contratación</h3>
+            <div id="contract-list" class="space-y-4">
+                <!-- Propuesta Demo -->
+                <div id="propuesta-1" class="bg-zinc-900 p-4 rounded-2xl border border-zinc-800 cursor-pointer transition-all duration-300" onclick="viewProposalDetail('Carlos M.', 'Contratación Directa', 'Necesito un set de 2 horas para una boda en exterior, pago $500.', 'propuesta-1', '40.41, -3.70 (Madrid)')">
+                    <div class="flex justify-between items-start mb-2">
+                        <p class="text-sm font-bold">De: Carlos M.</p>
+                        <span id="status-propuesta-1" class="text-[9px] bg-indigo-500/20 text-indigo-400 px-2 py-1 rounded font-bold uppercase">NUEVA</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 italic line-clamp-1">"Necesito un set de 2 horas para..."</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: PERFIL (COMPLETAMENTE RESTAURADO) -->
+        <section id="profile-tab" class="tab-content">
+            <div class="p-4 bg-zinc-950 border-b border-zinc-900">
+                <div class="flex items-center gap-6 mb-4">
+                    <img id="user-pfp" src="https://images.unsplash.com/photo-1520813792240-56fc4a3765a7?w=150" class="w-20 h-20 rounded-full border-2 border-indigo-600 p-0.5 object-cover">
+                    <div class="flex-1">
+                        <h3 id="user-name-display" class="text-lg font-bold">@MiUsuarioSoundVibe</h3>
+                        <p id="user-loc-display" class="text-[11px] text-gray-400">Productor | Madrid, ES</p>
+                        <div class="flex gap-4 mt-2">
+                            <div class="text-center"><span class="font-bold text-xs">45</span><span class="text-[8px] block text-gray-500 uppercase">Posts</span></div>
+                            <div class="text-center"><span class="font-bold text-xs">1.8k</span><span class="text-[8px] block text-gray-500 uppercase">Seguidores</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Biografía -->
+                <div class="mb-4">
+                    <h4 class="text-[9px] font-bold text-gray-500 uppercase mb-1">Bio Profesional</h4>
+                    <p class="text-xs text-gray-300">Especialista en diseño sonoro y mezcla. Ganador "Nueva Onda 2023". Disponible para colaboraciones y eventos en vivo.</p>
+                </div>
+
+                <!-- Fechas Disponibles (Restaurado) -->
+                <div class="mb-4">
+                    <h4 class="text-[9px] font-bold text-gray-500 uppercase mb-2">Fechas Disponibles</h4>
+                    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                        <span class="text-[10px] bg-green-900/30 text-green-400 px-3 py-1.5 rounded-full border border-green-700/50 whitespace-nowrap">May 10-12</span>
+                        <span class="text-[10px] bg-green-900/30 text-green-400 px-3 py-1.5 rounded-full border border-green-700/50 whitespace-nowrap">Jun 05</span>
+                        <span class="text-[10px] bg-zinc-900 text-zinc-500 px-3 py-1.5 rounded-full border border-zinc-700 whitespace-nowrap">Jun 15 (Ocupado)</span>
+                    </div>
+                </div>
+
+                <!-- Botones de Acción -->
+                <div class="flex gap-2">
+                    <button onclick="editProfile()" class="flex-1 bg-zinc-900 py-2.5 rounded-xl text-xs font-bold border border-zinc-800 hover:bg-zinc-800 transition-colors">EDITAR PERFIL</button>
+                    <button onclick="toggleShareMenu()" class="flex-1 bg-zinc-900 py-2.5 rounded-xl text-xs font-bold border border-zinc-800 hover:bg-zinc-800 transition-colors">COMPARTIR</button>
+                </div>
+            </div>
+
+            <!-- Navegación de Publicaciones -->
+            <div class="flex border-b border-zinc-900 text-zinc-500 text-sm">
+                <button class="flex-1 py-3 text-white border-b-2 border-indigo-500"><i class="fas fa-th"></i></button>
+                <button class="flex-1 py-3 hover:text-white"><i class="fas fa-video"></i></button>
+                <button class="flex-1 py-3 hover:text-white"><i class="fas fa-music"></i></button>
+            </div>
+
+            <!-- Grid -->
+            <div class="grid grid-cols-3 gap-0.5 mt-0.5">
+                <div class="aspect-square bg-zinc-900"><img src="https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?w=200" class="w-full h-full object-cover"></div>
+                <div class="aspect-square bg-zinc-900"><img src="https://images.unsplash.com/photo-1514525253361-bee8718a74a2?w=200" class="w-full h-full object-cover"></div>
+                <div class="aspect-square bg-zinc-900"><img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=200" class="w-full h-full object-cover"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 5. NAVEGACIÓN INFERIOR -->
+    <nav class="glass-nav fixed bottom-0 w-full p-4 flex justify-around items-center z-50">
+        <button onclick="switchTab('feed-tab')" class="nav-btn text-2xl text-white"><i class="fas fa-home"></i></button>
+        <button onclick="switchTab('explore-tab')" class="nav-btn text-2xl text-zinc-500"><i class="fas fa-search"></i></button>
+        <!-- BOTON CENTRAL (Abre el Create Menu) -->
+        <button onclick="toggleCreateMenu()" class="text-4xl text-indigo-500 -mt-8 bg-black rounded-full p-1 border-t border-indigo-500/30 transition-transform hover:scale-105"><i class="fas fa-plus-circle"></i></button>
+        <button onclick="switchTab('portfolio-tab')" class="nav-btn text-2xl text-zinc-500"><i class="fas fa-briefcase"></i></button>
+        <button onclick="switchTab('profile-tab')" class="nav-btn text-2xl text-zinc-500"><i class="fas fa-user-circle"></i></button>
+    </nav>
+
+    <!-- ==========================================
+         MODALES Y OVERLAYS (TODO RESTAURADO) 
+         ========================================== -->
+
+    <!-- A. MENÚ CREAR (Restaurado) -->
+    <div id="create-menu-overlay" class="fixed inset-0 bg-black/70 z-[55] hidden" onclick="toggleCreateMenu()"></div>
+    <div id="create-menu" class="fixed bottom-0 w-full bg-zinc-950 rounded-t-3xl z-[60] p-6 pb-12 border-t border-zinc-800">
+        <div class="w-12 h-1.5 bg-zinc-800 rounded-full mx-auto mb-6"></div>
+        <div class="grid grid-cols-3 gap-4 text-center">
+            <div onclick="alert('Subiendo Single...'); toggleCreateMenu();" class="flex flex-col items-center gap-2 cursor-pointer hover:opacity-80">
+                <div class="w-16 h-16 bg-indigo-600 rounded-full flex items-center justify-center text-2xl shadow-lg"><i class="fas fa-music"></i></div>
+                <span class="text-xs font-bold text-white">Single</span>
+            </div>
+            <div onclick="alert('Abriendo cámara para Historia/Reel...'); toggleCreateMenu();" class="flex flex-col items-center gap-2 cursor-pointer hover:opacity-80">
+                <div class="w-16 h-16 bg-pink-600 rounded-full flex items-center justify-center text-2xl shadow-lg"><i class="fas fa-video"></i></div>
+                <span class="text-xs font-bold text-white">Historia/Reel</span>
+            </div>
+            <div onclick="alert('Abriendo editor de texto...'); toggleCreateMenu();" class="flex flex-col items-center gap-2 cursor-pointer hover:opacity-80">
+                <div class="w-16 h-16 bg-zinc-800 rounded-full flex items-center justify-center text-2xl border border-zinc-700 shadow-lg"><i class="fas fa-file-alt"></i></div>
+                <span class="text-xs font-bold text-white">Artículo</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- B. MENÚ COMPARTIR (Restaurado el Overlay y Redes) -->
+    <div id="share-overlay" class="fixed inset-0 bg-black/70 z-[120] hidden" onclick="toggleShareMenu()"></div>
+    <div id="share-menu" class="fixed bottom-0 w-full bg-zinc-950 rounded-t-3xl z-[130] p-8 border-t border-zinc-800">
+        <div class="w-12 h-1.5 bg-zinc-800 rounded-full mx-auto mb-6"></div>
+        <h3 class="text-center font-bold mb-8">Compartir Perfil / Post</h3>
+        <div class="grid grid-cols-4 gap-6 text-center">
+            <div class="flex flex-col items-center gap-2 cursor-pointer" onclick="toggleShareMenu(); alert('Abriendo WhatsApp...')"><div class="w-14 h-14 bg-green-600 rounded-full flex items-center justify-center text-white text-xl"><i class="fab fa-whatsapp"></i></div><span class="text-[10px] text-gray-400">WhatsApp</span></div>
+            <div class="flex flex-col items-center gap-2 cursor-pointer" onclick="toggleShareMenu(); alert('Abriendo Facebook...')"><div class="w-14 h-14 bg-blue-600 rounded-full flex items-center justify-center text-white text-xl"><i class="fab fa-facebook-f"></i></div><span class="text-[10px] text-gray-400">Facebook</span></div>
+            <div class="flex flex-col items-center gap-2 cursor-pointer" onclick="toggleShareMenu(); alert('Abriendo Instagram...')"><div class="w-14 h-14 bg-gradient-to-tr from-yellow-400 to-purple-600 rounded-full flex items-center justify-center text-white text-xl"><i class="fab fa-instagram"></i></div><span class="text-[10px] text-gray-400">Instagram</span></div>
+            <div class="flex flex-col items-center gap-2 cursor-pointer" onclick="toggleShareMenu(); alert('Abriendo TikTok...')"><div class="w-14 h-14 bg-black border border-zinc-700 rounded-full flex items-center justify-center text-white text-xl"><i class="fab fa-tiktok"></i></div><span class="text-[10px] text-gray-400">TikTok</span></div>
+        </div>
+    </div>
+
+    <!-- C. MODAL EDITAR PERFIL -->
+    <div id="edit-modal" class="fixed inset-0 z-[110] bg-black/95 flex items-center justify-center p-4 hidden">
+        <div class="bg-zinc-950 w-full max-w-sm rounded-3xl p-6 border border-zinc-800 shadow-2xl">
+            <h3 class="text-xl font-bold mb-6 text-white">Editar Perfil</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Nombre artístico</label>
+                    <input type="text" id="edit-name" class="w-full p-4 rounded-xl outline-none focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="text-[10px] text-zinc-500 uppercase font-bold mb-1 block">Ubicación</label>
+                    <input type="text" id="edit-loc" class="w-full p-4 rounded-xl outline-none focus:border-indigo-500">
+                </div>
+                <button onclick="saveProfile()" class="w-full btn-primary p-4 rounded-xl font-bold text-white mt-4 shadow-lg shadow-indigo-500/20">GUARDAR CAMBIOS</button>
+                <button onclick="document.getElementById('edit-modal').classList.add('hidden')" class="w-full bg-zinc-900 p-4 rounded-xl font-bold text-xs text-zinc-400">CANCELAR</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- D. MODAL DE CONTRATACIÓN (Crear Propuesta) -->
+    <div id="hire-modal" class="fixed inset-0 z-[110] bg-black/95 flex items-center justify-center p-4 hidden">
+        <div class="bg-zinc-950 w-full max-w-sm rounded-3xl p-6 border border-zinc-800 shadow-2xl">
+            <div class="flex justify-between mb-6">
+                <h3 class="text-xl font-bold text-white">Enviar Propuesta</h3>
+                <i onclick="closeHireModal()" class="fas fa-times text-zinc-500 cursor-pointer hover:text-white"></i>
+            </div>
+            <div class="space-y-4">
+                <div id="map-selector" class="map-container flex flex-col items-center justify-center cursor-pointer border border-dashed border-zinc-700 hover:border-indigo-500 transition-colors" onclick="openMapSelector()">
+                    <div id="pin-status">
+                        <i class="fas fa-map-marker-alt text-zinc-500 text-3xl mb-1"></i>
+                        <p class="text-[10px] text-zinc-500">Toca para fijar ubicación GPS</p>
+                    </div>
+                    <div id="pin-fixed" class="hidden text-center">
+                        <i class="fas fa-check-circle text-green-500 text-3xl mb-1"></i>
+                        <p class="text-[10px] text-green-500 font-bold">Pin fijado correctamente</p>
+                    </div>
+                </div>
+                <textarea id="hire-details-input" placeholder="Escribe aquí los detalles del evento (fecha, horas, tipo de música, presupuesto...)" class="w-full h-32 p-3 rounded-xl text-xs outline-none focus:border-indigo-500"></textarea>
+                <button onclick="sendProposal()" class="w-full btn-primary p-4 rounded-2xl font-bold text-white">ENVIAR AL ARTISTA</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- E. MODAL DETALLE PROPUESTA (Recibida) -->
+    <div id="proposal-detail-overlay" class="fixed inset-0 z-[140] bg-black/90 hidden" onclick="closeProposalDetail()"></div>
+    <div id="proposal-detail-modal" class="fixed bottom-0 w-full bg-zinc-950 rounded-t-3xl z-[150] p-6 pb-10 border-t border-zinc-800 shadow-2xl">
+        <div class="w-12 h-1.5 bg-zinc-800 rounded-full mx-auto mb-6"></div>
+        <h3 class="text-xl font-bold mb-1" id="detail-title">Propuesta</h3>
+        <p class="text-xs text-indigo-400 font-bold mb-4" id="detail-subject"></p>
+        
+        <div class="bg-zinc-900 p-4 rounded-2xl border border-zinc-800 mb-4">
+            <p class="text-xs text-gray-300 italic leading-relaxed" id="detail-desc"></p>
+        </div>
+        
+        <div class="bg-zinc-900 h-20 rounded-2xl flex items-center justify-center border border-zinc-800 mb-6">
+            <i class="fas fa-map-pin text-red-500 mr-3"></i>
+            <span class="text-[10px] text-gray-400" id="detail-coords">Ubicación compartida...</span>
+        </div>
+
+        <!-- Botones de Decisión -->
+        <div class="flex gap-3" id="action-buttons">
+            <button onclick="processProposal('rechazar')" class="flex-1 bg-zinc-900 py-4 rounded-2xl font-bold text-xs text-red-500 border border-red-900/20 hover:bg-red-900/10">RECHAZAR</button>
+            <button onclick="processProposal('aceptar')" class="flex-1 btn-primary py-4 rounded-2xl font-bold text-xs text-white">ACEPTAR</button>
+        </div>
+        
+        <!-- Mensajes de Estado -->
+        <div id="accepted-msg" class="hidden text-center py-4 text-green-400 text-xs font-bold uppercase tracking-widest bg-green-900/20 rounded-2xl border border-green-900/30">Contrato Aceptado ✓</div>
+        <div id="rejected-msg" class="hidden text-center py-4 text-red-400 text-xs font-bold uppercase tracking-widest bg-red-900/20 rounded-2xl border border-red-900/30">Contrato Rechazado ✕</div>
+    </div>
+
+    <!-- F. MODAL SIMULADOR CHAT -->
+    <div id="chat-sim-modal" class="fixed bottom-0 w-full h-[80vh] bg-zinc-950 rounded-t-3xl z-[160] p-6 border-t border-zinc-800 shadow-2xl">
+        <div class="flex justify-between items-center mb-6 border-b border-zinc-800 pb-4">
+            <h4 class="font-bold text-white">Chat con Cliente</h4>
+            <i onclick="closeChat()" class="fas fa-times text-zinc-500 cursor-pointer hover:text-white"></i>
+        </div>
+        <div class="flex-1 overflow-y-auto space-y-4 mb-4 h-[55vh] no-scrollbar">
+            <div class="bg-indigo-600/20 p-3 rounded-2xl rounded-tl-none self-start max-w-[80%] border border-indigo-500/10">
+                <p class="text-[10px] text-indigo-400 font-bold mb-1">Cliente</p>
+                <p class="text-[12px] leading-relaxed">¡Hola! Gracias por aceptar la propuesta. ¿Podemos hablar de los requerimientos técnicos y el horario?</p>
+            </div>
+        </div>
+        <div class="flex gap-2">
+            <input type="text" placeholder="Escribe un mensaje..." class="flex-1 p-3 rounded-xl outline-none text-xs focus:border-indigo-500">
+            <button class="bg-indigo-600 w-12 rounded-xl text-white"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <script>
+        // Variables Globales
+        let currentPropId = null;
+        let pinFixed = false;
+        let proposalCounter = 2; // Inicia en 2 porque ya hay una demo
+
+        // --- NAVEGACIÓN Y LOGIN ---
+        function login() { 
+            const auth = document.getElementById('auth-screen');
+            auth.style.opacity = '0';
+            auth.style.transition = '0.5s ease-out';
+            setTimeout(() => auth.style.display = 'none', 500); 
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            // Actualizar color iconos Nav Inferior
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.replace('text-white', 'text-zinc-500'));
+            event.currentTarget.classList.replace('text-zinc-500', 'text-white');
+            window.scrollTo(0, 0);
+        }
+
+        // --- MENÚS EMERGENTES (CREATE Y SHARE) ---
+        function toggleCreateMenu() {
+            document.getElementById('create-menu').classList.toggle('show');
+            document.getElementById('create-menu-overlay').classList.toggle('hidden');
+        }
+
+        function toggleShareMenu() {
+            document.getElementById('share-menu').classList.toggle('show');
+            document.getElementById('share-overlay').classList.toggle('hidden');
+        }
+
+        // --- PERFIL (EDICIÓN) ---
+        function editProfile() {
+            document.getElementById('edit-name').value = document.getElementById('user-name-display').innerText;
+            document.getElementById('edit-loc').value = document.getElementById('user-loc-display').innerText;
+            document.getElementById('edit-modal').classList.remove('hidden');
+        }
+
+        function saveProfile() {
+            const newName = document.getElementById('edit-name').value;
+            const newLoc = document.getElementById('edit-loc').value;
+            
+            if(newName) document.getElementById('user-name-display').innerText = newName;
+            if(newLoc) document.getElementById('user-loc-display').innerText = newLoc;
+            
+            document.getElementById('edit-modal').classList.add('hidden');
+        }
+
+        // --- CONTRATACIÓN (MODAL Y MAPA) ---
+        function openHireModal(name) { 
+            document.getElementById('hire-modal').classList.remove('hidden'); 
+        }
+
+        function closeHireModal() { 
+            document.getElementById('hire-modal').classList.add('hidden'); 
+        }
+
+        function openMapSelector() {
+            pinFixed = true;
+            document.getElementById('pin-status').classList.add('hidden');
+            document.getElementById('pin-fixed').classList.remove('hidden');
+            alert("✅ Simulación Maps: Pin de ubicación fijado correctamente.");
+        }
+
+        function sendProposal() {
+            const details = document.getElementById('hire-details-input').value;
+            if(!details || !pinFixed) {
+                return alert("⚠️ Por favor completa los detalles del evento y fija la ubicación tocando el mapa.");
+            }
+
+            // Transferir datos a la pestaña Portafolio
+            const list = document.getElementById('contract-list');
+            const id = `prop-${proposalCounter++}`;
+            
+            const newPropHTML = `
+                <div id="${id}" class="bg-zinc-900 p-4 rounded-2xl border border-zinc-800 cursor-pointer pulse-once transition-all duration-300" 
+                     onclick="viewProposalDetail('@NuevoCliente', 'Propuesta de Contratación', '${details}', '${id}', 'Ubicación GPS Adjunta')">
+                    <div class="flex justify-between items-start mb-2">
+                        <p class="text-sm font-bold text-white">De: @NuevoCliente</p>
+                        <span id="status-${id}" class="text-[9px] bg-indigo-500/20 text-indigo-400 px-2 py-1 rounded font-bold uppercase">NUEVA</span>
+                    </div>
+                    <p class="text-[11px] text-gray-400 italic line-clamp-1">"${details.substring(0, 40)}..."</p>
+                </div>
+            `;
+            
+            list.insertAdjacentHTML('afterbegin', newPropHTML);
+            alert("🚀 ¡Propuesta enviada al artista exitosamente!");
+            closeHireModal();
+            
+            // Resetear Modal de Contratación
+            document.getElementById('hire-details-input').value = "";
+            document.getElementById('pin-status').classList.remove('hidden');
+            document.getElementById('pin-fixed').classList.add('hidden');
+            pinFixed = false;
+        }
+
+        // --- PORTAFOLIO (LEER, ACEPTAR/RECHAZAR PROPUESTAS) ---
+        function viewProposalDetail(name, subject, desc, id, coords) {
+            currentPropId = id;
+            document.getElementById('detail-title').innerText = "Propuesta de " + name;
+            document.getElementById('detail-subject').innerText = "Asunto: " + subject;
+            document.getElementById('detail-desc').innerText = desc;
+            document.getElementById('detail-coords').innerText = "Ubicación: " + coords;
+            
+            // Resetear UI de botones
+            document.getElementById('action-buttons').classList.remove('hidden');
+            document.getElementById('accepted-msg').classList.add('hidden');
+            document.getElementById('rejected-msg').classList.add('hidden');
+            
+            // Mostrar Modal
+            document.getElementById('proposal-detail-overlay').classList.remove('hidden');
+            document.getElementById('proposal-detail-modal').classList.add('show');
+        }
+
+        function closeProposalDetail() {
+            document.getElementById('proposal-detail-overlay').classList.add('hidden');
+            document.getElementById('proposal-detail-modal').classList.remove('show');
+        }
+
+        function processProposal(action) {
+            const card = document.getElementById(currentPropId);
+            const statusLabel = document.getElementById(`status-${currentPropId}`);
+
+            if(action === 'aceptar') {
+                // Cambios Visuales en la Tarjeta (Verde)
+                card.style.borderColor = '#10b981';
+                card.style.background = 'rgba(16, 185, 129, 0.05)';
+                statusLabel.innerText = "ACEPTADO";
+                statusLabel.style.background = 'rgba(16, 185, 129, 0.2)';
+                statusLabel.style.color = '#10b981';
+                
+                // Cambios Visuales en el Modal
+                document.getElementById('action-buttons').classList.add('hidden');
+                document.getElementById('accepted-msg').classList.remove('hidden');
+                
+                // Abrir Chat tras 1 segundo
+                setTimeout(() => { 
+                    closeProposalDetail(); 
+                    openChat(); 
+                }, 1000);
+
+            } else if (action === 'rechazar') {
+                // Cambios Visuales en la Tarjeta (Rojo)
+                card.style.borderColor = '#ef4444';
+                card.style.background = 'rgba(239, 68, 68, 0.05)';
+                statusLabel.innerText = "RECHAZADO";
+                statusLabel.style.background = 'rgba(239, 68, 68, 0.2)';
+                statusLabel.style.color = '#ef4444';
+                
+                // Cambios Visuales en el Modal
+                document.getElementById('action-buttons').classList.add('hidden');
+                document.getElementById('rejected-msg').classList.remove('hidden');
+                
+                // Cerrar tras 1 segundo
+                setTimeout(() => closeProposalDetail(), 1000);
+            }
+        }
+
+        // --- SIMULADOR DE CHAT ---
+        function openChat() { 
+            document.getElementById('chat-sim-modal').classList.add('show'); 
+        }
+        function closeChat() { 
+            document.getElementById('chat-sim-modal').classList.remove('show'); 
+        }
+    </script>
+</body>
+</html>
